@@ -1,12 +1,12 @@
 # ladi-vton-integrated
 
-Виртуальная примерка одежды на своих фотографиях. На входе фото человека и фото вещи, на выходе человек в этой вещи.
+Virtual try-on for your own photos. Give it a photo of a person and a photo of a garment, and get back the person wearing that garment.
 
-Примерку делает [LaDI-VTON](https://github.com/miccunifi/ladi-vton), но ему нужны поза и сегментация человека, которые есть только в готовых датасетах. Здесь их считают OpenPose и SCHP, а `tryon.py` связывает всё в одну команду.
+The try-on itself is done by [LaDI-VTON](https://github.com/miccunifi/ladi-vton), but it needs the person's pose and segmentation, which only come with ready-made datasets. Here OpenPose and SCHP compute them, and `tryon.py` ties everything together in one command.
 
-> **Статус.** Весь путь от фото до результата проверен с настоящими весами на Kaggle (Tesla T4) в режиме без Docker. На Colab и в самих Docker-образах на видеокарте NVIDIA примерка ещё не запускалась.
+> **Status.** The whole path from photos to result has been tested with the real weights on Kaggle (Tesla T4), in the mode without Docker. Try-on has not yet been run on Colab or inside the Docker images on an NVIDIA GPU.
 
-## Быстрый старт
+## Quick start
 
 ```bash
 git clone https://github.com/xmarva/ladi-vton-integrated
@@ -20,19 +20,19 @@ cd ladi-vton-integrated
 python3 tryon.py --person me.jpg --garment tshirt.jpg --category upper_body
 ```
 
-Результат: `results/me__tshirt.png`, до 384×512 пикселей, с пропорциями исходного фото.
+The result is `results/me__tshirt.png`, up to 384×512 pixels, with the proportions of the original photo.
 
-Сабмодули не нужны (их репозитории сейчас недоступны): весь код уже есть в Docker-образах.
+You don't need the submodules (their repositories are currently unavailable): all the code is already in the Docker images.
 
-## Kaggle и Google Colab
+## Kaggle and Google Colab
 
-Если своей видеокарты нет, откройте [`tryon.ipynb`](tryon.ipynb) в Kaggle или Colab. Включите GPU (на Kaggle ещё и Internet) и запустите ячейки по порядку. Сначала примерка пройдёт на готовых примерах, потом подставьте свои фото.
+If you don't have a GPU, open [`tryon.ipynb`](tryon.ipynb) in Kaggle or Colab. Turn on the GPU (on Kaggle, Internet as well) and run the cells in order. The notebook first runs on ready-made examples, then you can put in your own photos.
 
-Первый запуск на Kaggle занимает 5–10 минут: создаются окружения и скачиваются веса. Дальше одно изображение на T4 считается около 7 секунд, плюс примерно минута на загрузку моделей при каждом запуске.
+The first run on Kaggle takes 5–10 minutes, while the environments are created and the weights are downloaded. After that, one image takes about 7 seconds on a T4, plus about a minute to load the models on every run.
 
-## Без Docker
+## Without Docker
 
-Ноутбук использует режим `--no-docker`. Он подходит и для своего компьютера с Linux и видеокартой NVIDIA, но проверен только на Kaggle. Нужен [uv](https://docs.astral.sh/uv/):
+The notebook uses the `--no-docker` mode. It is also meant for your own Linux machine with an NVIDIA GPU, but has only been tested on Kaggle. It needs [uv](https://docs.astral.sh/uv/):
 
 ```bash
 pip install uv
@@ -42,113 +42,113 @@ pip install uv
 python3 tryon.py --no-docker ~/tryon-env --person me.jpg --garment tshirt.jpg --category upper_body
 ```
 
-В указанной папке скрипт один раз создаст три окружения Python. Версии пакетов берутся на дату сборки образов, а код и веса OpenPose и SCHP — из самих образов. Вместе со всеми весами папка занимает около 21 ГБ.
+The script creates three Python environments in the given folder, once. Package versions are pinned to the date the images were built, and the OpenPose and SCHP code and weights are taken from the images themselves. With all the weights, the folder takes about 21 GB.
 
-## Что понадобится для Docker
+## Requirements for Docker
 
-- Linux или WSL2, Python 3.7+ и Docker с Compose v2.
-- Видеокарта NVIDIA и [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). Поколение RTX 50 и новее не подойдёт: PyTorch в образах его не поддерживает.
-- Видеопамять: на T4 примерка занимала до 5,5 ГБ, а с `--precision no` — до 10,3 ГБ. Карты на 6 ГБ может хватить только впритык.
-- Место на диске: при первом запуске скачивается около 21 ГБ образов (в сжатом виде, на диске больше) и 8 ГБ весов. Если примерять и верх, и другие категории, весов будет 11 ГБ. Дальше всё берётся с диска.
+- Linux or WSL2, Python 3.7+, and Docker with Compose v2.
+- An NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The RTX 50 series and newer won't work: PyTorch in the images does not support them.
+- GPU memory: on a T4, try-on used up to 5.5 GB, or up to 10.3 GB with `--precision no`. A 6 GB card may be only just enough.
+- Disk space: the first run downloads about 21 GB of images (compressed, they take more on disk) and 8 GB of weights. If you try on both tops and other categories, the weights take 11 GB. After that, everything is read from disk.
 
-## Параметры
+## Options
 
-| Параметр | Что делает | По умолчанию |
+| Option | What it does | Default |
 |---|---|---|
-| `--person` | одно или несколько фото людей | обязательный |
-| `--garment` | одно или несколько фото вещей; каждый человек примерит каждую | обязательный |
-| `--category` | `upper_body` (верх), `lower_body` (низ) или `dresses` (платья), одна на запуск | обязательный |
-| `--garment-mask` | маски вещей (белая вещь на чёрном), по одной на каждое фото | определяется по фону |
-| `--out` | папка для результатов | `results` |
-| `--steps` | число шагов диффузии | `50` |
-| `--guidance` | сила следования условию | `7.5` |
-| `--seed` | меняйте, чтобы получить другой вариант | `1234` |
-| `--precision` | `fp16` или `no` (float32, памяти нужно примерно вдвое больше) | `fp16` |
-| `--weights` | веса LaDI-VTON: `vitonhd` (только верх) или `dresscode` (всё) | `vitonhd` для верха, `dresscode` для остального |
-| `--sd-model` | id Stable Diffusion 2 Inpainting на Hugging Face | `sd2-community/stable-diffusion-2-inpainting` |
-| `--no-docker` | папка для окружений, если запускать без Docker | выключено |
-| `--keep` | сохранить позу, сегментацию и маски в `<out>/intermediate` | выключено |
+| `--person` | one or more photos of people | required |
+| `--garment` | one or more photos of garments; every person tries on every garment | required |
+| `--category` | `upper_body` (tops), `lower_body` (bottoms) or `dresses`, one per run | required |
+| `--garment-mask` | garment masks (white garment on black), one for each photo | detected from the background |
+| `--out` | folder for the results | `results` |
+| `--steps` | number of diffusion steps | `50` |
+| `--guidance` | guidance scale: how strongly to follow the condition | `7.5` |
+| `--seed` | change it to get a different variant | `1234` |
+| `--precision` | `fp16` or `no` (float32, needs about twice the memory) | `fp16` |
+| `--weights` | LaDI-VTON weights: `vitonhd` (tops only) or `dresscode` (everything) | `vitonhd` for tops, `dresscode` for the rest |
+| `--sd-model` | Hugging Face id of Stable Diffusion 2 Inpainting | `sd2-community/stable-diffusion-2-inpainting` |
+| `--no-docker` | folder for the environments when running without Docker | off |
+| `--keep` | save the pose, segmentation and masks to `<out>/intermediate` | off |
 
-Несколько вещей лучше передавать одной командой: модели загрузятся один раз.
+It is better to pass several garments in one command, because the models are then loaded only once.
 
 ```bash
 python3 tryon.py --person anna.jpg ivan.jpg --garment shirt.jpg hoodie.png --category upper_body --keep
 ```
 
-## Какие фото подходят
+## Which photos work
 
-- **Человек:** один в кадре, анфас, видны оба плеча, пропорции 3:4. Если людей несколько, примерка делается для самого крупного, но одежда остальных тоже может быть задета.
-- **Вещь:** отдельно, на белом или однотонном фоне. PNG с прозрачным фоном тоже подходит. Если фон пёстрый, передайте `--garment-mask`.
-- **Кадр:** для верха лучше всего фото от макушки до бёдер. На снимках в полный рост цвета и рисунок чаще искажаются, поэтому их стоит обрезать. Для брюк и платьев нужен полный рост.
-- **Категория:** на фото должна быть видна одежда, которую нужно заменить. Например, для брюк не подойдёт фото по пояс.
+- **Person:** one person in the frame, facing the camera, both shoulders visible, 3:4 aspect ratio. If there are several people, the largest one gets the garment, but the clothes of the others may be affected too.
+- **Garment:** on its own, on a white or plain background. A PNG with a transparent background also works. If the background is busy, pass `--garment-mask`.
+- **Framing:** for tops, a photo from the top of the head to the hips works best. Full-length photos distort colours and patterns more often, so crop them. Trousers and dresses need a full-length photo.
+- **Category:** the clothing you want to replace must be visible in the photo. For example, a waist-up photo won't work for trousers.
 
-## Чего ждать от результата
+## What to expect from the results
 
-- Цвета, полоски, крупные блоки и фасон верха обычно передаются хорошо.
-- Мелкие надписи, логотипы и сложные рисунки искажаются.
-- Длина вещи может подстроиться под старую одежду: длинное платье иногда выходит коротким, а широкие брюки — узкими.
-- Результат небольшой, до 384×512 пикселей. Это размер, с которым работает LaDI-VTON.
+- Colours, stripes, large blocks and the cut of tops usually come out well.
+- Small lettering, logos and complex patterns get distorted.
+- The length of a garment may adapt to the old clothes: a long dress sometimes comes out short, and wide trousers come out narrow.
+- The result is small, up to 384×512 pixels. This is the size LaDI-VTON works with.
 
-Если картинка не понравилась, попробуйте другой `--seed`.
+If you don't like the picture, try another `--seed`.
 
-## Как это работает
+## How it works
 
-| Шаг | Контейнер | Что происходит |
+| Step | Container | What happens |
 |---|---|---|
-| 1 | `ladi-vton` | фото приводятся к 768×1024, вещь отделяется от фона |
-| 2 | `pytorch-openpose` | находятся 18 ключевых точек тела |
-| 3 | `schp` | каждый пиксель человека относится к одному из 18 классов: волосы, руки, верх, брюки и так далее |
-| 4 | `ladi-vton` | данные раскладываются как датасет VITON-HD или DressCode, старая одежда стирается, новая дорисовывается |
+| 1 | `ladi-vton` | photos are converted to 768×1024, the garment is separated from its background |
+| 2 | `pytorch-openpose` | 18 body keypoints are found |
+| 3 | `schp` | every pixel of the person is assigned to one of 18 classes: hair, arms, top, trousers and so on |
+| 4 | `ladi-vton` | the data is laid out as a VITON-HD or DressCode dataset, the old clothing is erased and the new garment is drawn in |
 
-Контейнеры раздельные, потому что проектам нужны разные версии Python, CUDA и PyTorch. Файлы они передают через общий том `storage`, там же хранятся скачанные веса. Контейнер `detectron2` описан в `docker-compose.yaml`, но не запускается: LaDI-VTON не использует DensePose при генерации.
+The containers are separate because the projects need different versions of Python, CUDA and PyTorch. They pass files through the shared `storage` volume, which also holds the downloaded weights. The `detectron2` container is described in `docker-compose.yaml` but is not started: LaDI-VTON does not use DensePose for generation.
 
-### Что скрипт исправляет по пути
+### What the script fixes along the way
 
-- **Веса для верха.** У LaDI-VTON два набора весов. На наших фото веса DressCode сильно искажали футболки и поло, а веса VITON-HD сохраняли цвета и рисунок. Поэтому для верха берутся они.
-- **Остатки старой одежды.** SCHP относит шею и вырез к лицу, а лицо LaDI-VTON не меняет, и от старой вещи оставался воротник. Для весов VITON-HD шея отделяется от лица.
-- **Фон вещи.** Веса DressCode принимают даже светло-серый фон за ткань, поэтому для них он доводится до белого. Неравномерно освещённый фон отделяется от вещи целиком.
-- **Недоступная модель.** LaDI-VTON скачивает `stabilityai/stable-diffusion-2-inpainting`, но этот репозиторий больше не открывается. Вместо него берётся зеркало `sd2-community`, не связанное со Stability AI.
-- **SCHP на новых видеокартах.** PyTorch 1.5.1 в образе `schp` не поддерживает видеокарты новее Turing (RTX 20). Поэтому сегментация считается на процессоре, это секунды на одно фото.
-- **Точность fp16.** Деформация вещи всегда считается во float32, как в поздних версиях LaDI-VTON. По расчёту, в fp16 точки сдвигались бы в среднем на 2 пикселя, местами больше чем на 10.
-- **Скрытые руки.** Если OpenPose не нашёл локоть или кисти, точки достраиваются. Иначе LaDI-VTON стирает лишнюю полосу фона.
-- **Другой тип одежды.** Юбка заменяется при примерке брюк, а верх и низ — при примерке платья. Платье делится по линии бёдер, и заменяется только нужная половина. Сам LaDI-VTON оставил бы старую одежду.
-- **Фото по пояс.** На них SCHP может принять футболку за платье. Если бёдер в кадре нет, скрипт считает такое «платье» верхом.
+- **Weights for tops.** LaDI-VTON has two sets of weights. In our tests, the DressCode weights badly distorted T-shirts and polo shirts, while the VITON-HD weights kept the colours and patterns. That is why tops use VITON-HD.
+- **Leftovers of the old clothes.** SCHP labels the neck and neckline as face, and LaDI-VTON does not change the face, so the old collar stayed in the picture. For the VITON-HD weights, the neck is separated from the face.
+- **Garment background.** The DressCode weights take even a light grey background for fabric, so for them it is brightened to white. An unevenly lit background is separated from the garment as a whole.
+- **Unavailable model.** LaDI-VTON downloads `stabilityai/stable-diffusion-2-inpainting`, but that repository no longer opens. The `sd2-community` mirror, which is not affiliated with Stability AI, is used instead.
+- **SCHP on newer GPUs.** PyTorch 1.5.1 in the `schp` image does not support GPUs newer than Turing (RTX 20). Segmentation therefore runs on the CPU, which takes seconds per photo.
+- **fp16 precision.** Garment warping is always computed in float32, as in later versions of LaDI-VTON. By our calculation, fp16 would shift points by 2 pixels on average, and by more than 10 in places.
+- **Hidden arms.** If OpenPose did not find an elbow or a wrist, the missing points are filled in. Otherwise LaDI-VTON erases an extra strip of the background.
+- **A different type of clothing.** A skirt is replaced when trying on trousers, and both top and bottom are replaced when trying on a dress. A dress is split at the hip line, and only the half that is needed is replaced. LaDI-VTON on its own would leave the old clothes in place.
+- **Waist-up photos.** In these, SCHP may take a T-shirt for a dress. If the hips are not in the frame, the script treats such a "dress" as a top.
 
-## Веса
+## Weights
 
-Веса OpenPose и SCHP уже лежат в образах. Веса LaDI-VTON, CLIP и Stable Diffusion скачиваются при первом запуске в том `storage`.
+The OpenPose and SCHP weights are already in the images. The LaDI-VTON, CLIP and Stable Diffusion weights are downloaded to the `storage` volume on the first run.
 
-Если вы собираете образы сами, положите файлы до сборки сюда:
+If you build the images yourself, put these files in place before building:
 
-- `model/body_pose_model.pth` из [pytorch-openpose](https://github.com/Hzzone/pytorch-openpose#download-the-models);
-- `exp-schp-201908301523-atr.pth` из [SCHP](https://github.com/GoGoDuck912/Self-Correction-Human-Parsing#simple-out-of-box-extractor) в корень проекта.
+- `model/body_pose_model.pth` from [pytorch-openpose](https://github.com/Hzzone/pytorch-openpose#download-the-models);
+- `exp-schp-201908301523-atr.pth` from [SCHP](https://github.com/GoGoDuck912/Self-Correction-Human-Parsing#simple-out-of-box-extractor), in the project root.
 
-## Если что-то не так
+## Troubleshooting
 
-| Проблема | Что делать |
+| Problem | What to do |
 |---|---|
-| `unknown or invalid runtime name: nvidia` | установить NVIDIA Container Toolkit и перезапустить Docker |
-| `CUDA out of memory` | закрыть другие программы на видеокарте, не использовать `--precision no` |
-| `both shoulders must be visible` | взять фото анфас, где не обрезаны плечи |
-| `nobody found in the photo` | взять фото, где человек крупнее и целиком в кадре |
-| вещь наложилась вместе с фоном | передать `--garment-mask` или PNG с прозрачным фоном |
-| верх вышел блёклым или с чужими цветами | обрезать фото до бёдер, попробовать другой `--seed` |
-| старая одежда видна или стёрто лишнее | запустить с `--keep` и посмотреть `intermediate/parse` и `intermediate/pose` |
+| `unknown or invalid runtime name: nvidia` | install the NVIDIA Container Toolkit and restart Docker |
+| `CUDA out of memory` | close other programs that use the GPU, don't use `--precision no` |
+| `both shoulders must be visible` | use a front-facing photo where the shoulders are not cut off |
+| `nobody found in the photo` | use a photo where the person is larger and fully in the frame |
+| the garment was pasted together with its background | pass `--garment-mask` or a PNG with a transparent background |
+| the top came out faded or in the wrong colours | crop the photo to the hips, try another `--seed` |
+| the old clothes are visible or too much was erased | run with `--keep` and look at `intermediate/parse` and `intermediate/pose` |
 
-При ошибке промежуточные файлы остаются в томе, путь к ним скрипт напечатает.
+If something fails, the intermediate files stay in the volume, and the script prints the path to them.
 
-Остановить контейнеры:
+Stop the containers:
 
 ```bash
 docker compose down
 ```
 
-Удалить контейнеры вместе с томом, в котором лежат скачанные веса:
+Remove the containers together with the volume that holds the downloaded weights:
 
 ```bash
 docker compose down -v
 ```
 
-## Лицензии
+## Licences
 
-LaDI-VTON распространяется по [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), то есть только для некоммерческого использования. У SCHP лицензия MIT, у Stable Diffusion 2 — Open RAIL++-M. В репозитории pytorch-openpose лицензия не указана.
+LaDI-VTON is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), which allows non-commercial use only. SCHP is under the MIT licence, and Stable Diffusion 2 is under Open RAIL++-M. The pytorch-openpose repository does not state a licence.
