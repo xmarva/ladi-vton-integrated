@@ -2,6 +2,10 @@
 
 Virtual try-on for your own photos. Give it a photo of a person and a photo of a garment, and get back the person wearing that garment.
 
+![Four try-ons in columns: the person, the garment and the result](docs/examples.jpg)
+
+*Results from a Kaggle T4. Photos from [VITON-HD](https://github.com/shadow2496/VITON-HD), see [Licences](#licences).*
+
 The try-on itself is done by [LaDI-VTON](https://github.com/miccunifi/ladi-vton), but it needs the person's pose and segmentation, which only come with ready-made datasets. Here OpenPose and SCHP compute them, and `tryon.py` ties everything together in one command.
 
 > **Status.** The whole path from photos to result has been tested with the real weights on Kaggle (Tesla T4), in the mode without Docker. Try-on has not yet been run on Colab or inside the Docker images on an NVIDIA GPU.
@@ -89,9 +93,15 @@ python3 tryon.py --person anna.jpg ivan.jpg --garment shirt.jpg hoodie.png --cat
 - The length of a garment may adapt to the old clothes: a long dress sometimes comes out short, and wide trousers come out narrow.
 - The result is small, up to 384×512 pixels. This is the size LaDI-VTON works with.
 
+![Two results with visible flaws, each next to the original garment](docs/limits.jpg)
+
+*Typical flaws. Left: the lettering is distorted, and the T-shirt took the length of the old crop top. Right: the yellow trim is gone.*
+
 If you don't like the picture, try another `--seed`.
 
 ## How it works
+
+![The original photo, the pose, the segmentation and the result](docs/steps.jpg)
 
 | Step | Container | What happens |
 |---|---|---|
@@ -152,3 +162,7 @@ docker compose down -v
 ## Licences
 
 LaDI-VTON is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), which allows non-commercial use only. SCHP is under the MIT licence, and Stable Diffusion 2 is under Open RAIL++-M. The pytorch-openpose repository does not state a licence.
+
+The photos in `docs/` come from the [VITON-HD](https://github.com/shadow2496/VITON-HD) dataset (Choi et al., "VITON-HD: High-Resolution Virtual Try-On via Misalignment-Aware Normalization", CVPR 2021), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They were downloaded from the [IDM-VTON](https://huggingface.co/spaces/yisol/IDM-VTON) and [OOTDiffusion](https://huggingface.co/spaces/levihsu/OOTDiffusion) demos (CC BY-NC-SA 4.0), resized and combined into sheets. The poses, segmentation and try-on results were generated from them. These images are for non-commercial use only.
+
+The pictures show tops only. Dresses and trousers were tested on photos from [Dress Code](https://github.com/aimagelab/dress-code), which may be published only for academic purposes.
